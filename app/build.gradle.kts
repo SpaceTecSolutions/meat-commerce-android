@@ -24,7 +24,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 8
-        versionName = "1.0.5"
+        versionName = "1.0.6"
         manifestPlaceholders["mapsApiKey"] = mapsApiKey
         manifestPlaceholders["deepLinkScheme"] = "meatbush"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
