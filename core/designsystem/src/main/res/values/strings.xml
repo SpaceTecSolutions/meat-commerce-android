@@ -18,6 +18,7 @@
     <string name="ui_cancel_77dfd21">Cancel</string>
     <string name="ui_logout_e43d612">Logout</string>
     <string name="ui_back_b52b36b">Back</string>
+    <string name="ui_app_version">App version %1$s</string>
     <string name="ui_contentdescription_photo_page_1_of_ae64ad6">%1$s, photo %2$s of %3$s</string>
     <string name="ui_delete_f6fdbe4">Delete</string>
     <string name="ui_dismiss_70afe9e">Dismiss</string>

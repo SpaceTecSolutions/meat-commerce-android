@@ -6,6 +6,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -15,7 +16,19 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
@@ -109,6 +122,7 @@ fun MeatBushApp(
     val snackbarManager = remember { AppSnackbarManager() }
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingCustomerProductId by remember { mutableStateOf<String?>(null) }
+    var pendingCustomerProductReturnRoute by remember { mutableStateOf(CustomerRoutes.HOME) }
     var pendingCustomerCategoryId by remember { mutableStateOf<String?>(null) }
     var pendingCustomerCategoryName by remember { mutableStateOf<String?>(null) }
     var pendingCustomerSearch by remember { mutableStateOf<String?>(null) }
@@ -338,6 +352,7 @@ fun MeatBushApp(
                                     },
                                     onProduct = {
                                         pendingCustomerProductId = it
+                                        pendingCustomerProductReturnRoute = CustomerRoutes.HOME
                                         navigate(CustomerRoutes.CATEGORIES)
                                     },
                                     onAbout = { navigate(CustomerRoutes.ABOUT) },
@@ -352,6 +367,7 @@ fun MeatBushApp(
                                 )
                                 CustomerRoutes.CATEGORIES -> CustomerCategoriesRoute(
                                     onBack = { backDispatcher?.onBackPressed() ?: navigate(CustomerRoutes.HOME) },
+                                    onShortcutBack = { navigate(pendingCustomerProductReturnRoute) },
                                     onCart = { navigate(CustomerRoutes.CART) },
                                     initialProductId = pendingCustomerProductId,
                                     onInitialProductConsumed = { pendingCustomerProductId = null },
@@ -379,6 +395,7 @@ fun MeatBushApp(
                                     },
                                     onProduct = {
                                         pendingCustomerProductId = it
+                                        pendingCustomerProductReturnRoute = CustomerRoutes.CART
                                         navigate(CustomerRoutes.CATEGORIES)
                                     },
                                     onCheckout = {
@@ -573,8 +590,32 @@ fun MeatBushApp(
                     readyDestination = CustomerRoutes.TERMS },
                 onPrivacy = { authSheetPaused = true; authLegalOrigin = CustomerRoutes.PRIVACY
                     readyDestination = CustomerRoutes.PRIVACY })
+            if (uiState.forceUpdateRequired) {
+                BackHandler(enabled = true) {}
+                MandatoryUpdateDialog(uiState.updateStoreUrl)
+            }
         }
     }
+}
+
+@Composable
+private fun MandatoryUpdateDialog(storeUrl: String) {
+    val context = LocalContext.current
+    val transition = rememberInfiniteTransition(label = "mandatory update")
+    val scale by transition.animateFloat(
+        initialValue = 0.92f, targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "update pulse",
+    )
+    AlertDialog(
+        onDismissRequest = {},
+        confirmButton = {
+            TextButton(onClick = {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(storeUrl)))
+            }) { Text(stringResource(R.string.update_now)) }
+        },
+        title = { Box(Modifier.scale(scale)) { Text(stringResource(R.string.update_required_title)) } },
+        text = { Text(stringResource(R.string.update_required_message)) },
+    )
 }
 
 private fun showInfo(manager: AppSnackbarManager, text: String) {

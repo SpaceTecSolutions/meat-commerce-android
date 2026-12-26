@@ -126,6 +126,7 @@ internal fun ProductQuantitySelector(
     quantity: Int,
     enabled: Boolean,
     onQuantity: (Int) -> Unit,
+    selectedVariantLabel: String? = null,
 ) {
     Surface(
         color = T.canvas,
@@ -138,7 +139,7 @@ internal fun ProductQuantitySelector(
                 Text(stringResource(R.string.ui_select_quantity_45d0342), Modifier.weight(1f),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold, color = T.ink)
-                Text(stringResource(R.string.ui_unit_1_product_unit_shortlabel_acd28e1, product.unit.shortLabel()),
+                Text(selectedVariantLabel ?: stringResource(R.string.ui_unit_1_product_unit_shortlabel_acd28e1, product.unit.shortLabel()),
                     style = MaterialTheme.typography.labelSmall, color = T.muted)
             }
             Surface(shape = AppShapes.medium, color = T.surface,
@@ -159,7 +160,8 @@ internal fun ProductQuantitySelector(
                                     fadeOut(tween(AppMotion.QUICK_MILLIS))
                             }, contentAlignment = Alignment.Center,
                             label = "product quantity") { value ->
-                            Text("$value ${product.unit.shortLabel()}",
+                            Text(if (selectedVariantLabel != null) stringResource(R.string.ui_quantity_variant_format, value, selectedVariantLabel)
+                            else "$value ${product.unit.shortLabel()}",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold, color = T.ink)
                         }

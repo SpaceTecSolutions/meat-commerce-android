@@ -17,6 +17,7 @@ import com.spacetecsolutions.meatapp.core.designsystem.component.HideAppBottomBa
 @Composable
 fun CustomerCategoriesRoute(
     onBack: () -> Unit,
+    onShortcutBack: () -> Unit = onBack,
     onCart: () -> Unit,
     onMessage: (CategoryMessage) -> Unit,
     initialProductId: String? = null,
@@ -65,30 +66,39 @@ fun CustomerCategoriesRoute(
     val closeProduct = {
         if (returnHomeAfterShortcutProduct) {
             returnHomeAfterShortcutProduct = false
-            onBack()
+            onShortcutBack()
         } else viewModel.closeProduct()
     }
     if (state.selectedCategory != null || detailOpen) HideAppBottomBar()
     if (detailOpen) {
+        val selectedProduct = state.selectedProduct
+        val displayProduct = selectedProduct?.let { product ->
+            product.variants.firstOrNull { it.id == state.selectedVariantId }?.let { variant ->
+                product.copy(unit = variant.unit, priceMinor = variant.priceMinor,
+                    offerPriceMinor = variant.offerPriceMinor, stockQuantity = variant.stockQuantity)
+            } ?: product
+        }
         BackHandler(onBack = closeProduct)
         CustomerProductDetails(
-            product = state.selectedProduct,
+            product = displayProduct,
             loading = state.detailLoading,
             offline = state.offline,
             error = state.error,
-            quantity = state.selectedProduct?.let { state.cartQuantities[it.id] }
-                ?.takeIf { it > 0 } ?: state.quantity,
+            quantity = state.quantity,
             adding = state.selectedProduct?.id in state.addingProductIds,
-            inCart = (state.cartQuantities[state.selectedProduct?.id] ?: 0) > 0,
+            inCart = state.selectedProduct?.let { product ->
+                val key = state.selectedVariantId?.let { "${product.id}__$it" } ?: product.id
+                (state.cartQuantities[key] ?: 0) > 0
+            } == true,
             onCart = onCart,
             onBack = closeProduct,
             onRetry = viewModel::retryProductDetails,
-            onQuantity = { delta -> state.selectedProduct?.let { product ->
-                if ((state.cartQuantities[product.id] ?: 0) > 0)
-                    viewModel.changeProductCartQuantity(product, delta)
-                else viewModel.changeQuantity(delta)
-            } },
-            onAdd = { state.selectedProduct?.let { viewModel.addToCart(it) } },
+            onVariant = viewModel::selectVariant,
+            selectedVariantLabel = state.selectedProduct?.variants
+                ?.firstOrNull { it.id == state.selectedVariantId }?.label,
+            selectedVariantId = state.selectedVariantId,
+            onQuantity = viewModel::changeQuantity,
+            onAdd = { state.selectedProduct?.let { viewModel.addToCart(it, state.selectedVariantId) } },
         )
         return
     }

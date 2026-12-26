@@ -52,6 +52,7 @@ data class CustomerCategoriesUiState(
     val detailProductId: String? = null,
     val detailLoading: Boolean = false,
     val quantity: Int = 1,
+    val selectedVariantId: String? = null,
     val offline: Boolean = false,
     val error: String? = null,
     val message: CategoryMessage? = null,

@@ -142,6 +142,7 @@ export function productResponse(id: string, value: FirebaseFirestore.DocumentDat
     offerPriceMinor: value.offerPriceMinor ?? null, stockQuantity: number(value.stockQuantity),
     lowStockThreshold: value.lowStockThreshold ?? null, imageUrls: Array.isArray(value.imageUrls) ? value.imageUrls : [],
     attributes: value.attributes ?? {}, active: value.active === true, archived: value.archived === true,
+    variants: Array.isArray(value.variants) ? value.variants : [],
     revision: integer(value.revision), ratingAverage: ratingAverage > 0 ? ratingAverage : null,
     ratingCount: Math.max(0, integer(value.ratingCount ?? value.reviewCount))};
 }

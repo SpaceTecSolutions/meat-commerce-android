@@ -57,7 +57,7 @@ private fun CartScreen(
     onCheckout: () -> Unit,
 ) {
     var pendingRemoval by remember { mutableStateOf<String?>(null) }
-    val pendingLine = state.cart.lines.firstOrNull { it.productId == pendingRemoval }
+    val pendingLine = state.cart.lines.firstOrNull { it.lineId == pendingRemoval }
     Column(Modifier.fillMaxSize().background(T.canvas)) {
         CartTopBar(state.cart.lines.isNotEmpty(), state.editing, onBack, onEdit)
         when {
@@ -90,22 +90,22 @@ private fun CartScreen(
                             }
                             CartAdjustmentNotice(state.cart.adjustments)
                         }
-                        itemsIndexed(state.cart.lines, key = { _, line -> line.productId }) { index, line ->
+                        itemsIndexed(state.cart.lines, key = { _, line -> line.lineId }) { index, line ->
                             AppAnimatedListItem(index = index, modifier = Modifier.animateItem().padding(
                                 vertical = AppSpacing.extraSmall)) {
                                 com.spacetecsolutions.meatapp.core.designsystem.component.SwipeDeleteContainer(
-                                    enabled = line.productId !in state.busyProductIds,
-                                    onDelete = { pendingRemoval = line.productId }) {
+                                    enabled = line.lineId !in state.busyProductIds,
+                                    onDelete = { pendingRemoval = line.lineId }) {
                                 CartItemRow(
                                     line = line,
-                                    busy = line.productId in state.busyProductIds,
+                                    busy = line.lineId in state.busyProductIds,
                                     editing = false,
                                     onProduct = { onProduct(line.productId) },
                                     onQuantity = { quantity ->
-                                        if (quantity < 1) pendingRemoval = line.productId
-                                        else onQuantity(line.productId, quantity)
+                                        if (quantity < 1) pendingRemoval = line.lineId
+                                        else onQuantity(line.lineId, quantity)
                                     },
-                                    onRemove = { pendingRemoval = line.productId },
+                                    onRemove = { pendingRemoval = line.lineId },
                                 )
                                 }
                             }
@@ -147,7 +147,7 @@ private fun CartScreen(
             text = { Text(androidx.compose.ui.res.stringResource(com.spacetecsolutions.meatapp.feature.cart.R.string.ui_remove_line_name_from_your_ef8498a, line.name)) },
             dismissButton = { TextButton(onClick = { pendingRemoval = null }) { Text(androidx.compose.ui.res.stringResource(com.spacetecsolutions.meatapp.feature.cart.R.string.ui_cancel_77dfd21)) } },
             confirmButton = {
-                TextButton(onClick = { pendingRemoval = null; onRemove(line.productId) }) { Text(androidx.compose.ui.res.stringResource(com.spacetecsolutions.meatapp.feature.cart.R.string.ui_remove_e963907)) }
+                TextButton(onClick = { pendingRemoval = null; onRemove(line.lineId) }) { Text(androidx.compose.ui.res.stringResource(com.spacetecsolutions.meatapp.feature.cart.R.string.ui_remove_e963907)) }
             },
         )
     }

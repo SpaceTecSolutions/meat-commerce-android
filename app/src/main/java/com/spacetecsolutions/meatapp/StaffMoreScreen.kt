@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.spacetecsolutions.meatapp.core.designsystem.icon.AppIcons
+import com.spacetecsolutions.meatapp.core.designsystem.component.AppVersionText
 import com.spacetecsolutions.meatapp.core.model.StaffCapabilities
 import com.spacetecsolutions.meatapp.core.model.User
 import com.spacetecsolutions.meatapp.core.navigation.StaffRoutes
@@ -128,6 +129,7 @@ internal fun StaffProfileScreen(user: User, navigate: (String) -> Unit, logout: 
                 }
             }
             item { TextButton({ navigate(StaffRoutes.HELP) }, Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(com.spacetecsolutions.meatapp.R.string.ui_help_support_2746ea5)) } }
+            item { AppVersionText() }
         }
     }
     if (confirmLogout) StaffLogoutDialog(user.displayName, { confirmLogout = false }, logout)

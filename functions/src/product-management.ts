@@ -87,12 +87,14 @@ export const customerGetProduct = onCall(catalogOptions, async (request) => {
 export const customerAddToCart = onCall(catalogOptions, async (request) => {
   const context = await requireCustomer(request);
   const productId = text(request.data?.productId); const requested = integer(request.data?.quantity);
+  const variantId = text(request.data?.variantId);
   if (!productId || requested < 1 || requested > 99) {
     throw new HttpsError("invalid-argument", "Valid product and quantity required");
   }
   const productReference = getFirestore().collection("shops").doc(context.shopId)
     .collection("products").doc(productId);
-  const lineReference = customerCart(context.uid).doc(productId);
+  const lineId = variantId ? `${productId}__${variantId}` : productId;
+  const lineReference = customerCart(context.uid).doc(lineId);
   return getFirestore().runTransaction(async (transaction) => {
     const product = await transaction.get(productReference);
     if (!product.exists || product.get("active") !== true || product.get("archived") === true) unavailable();
@@ -107,13 +109,16 @@ export const customerAddToCart = onCall(catalogOptions, async (request) => {
     const stock = number(product.get("stockQuantity"));
     const previous = currentLine.exists ? integer(currentLine.get("quantity")) : 0;
     const nextQuantity = validCartQuantity(previous, requested, stock);
-    const regularPrice = integer(product.get("priceMinor"));
+    const variant = Array.isArray(product.get("variants")) ?
+      (product.get("variants") as any[]).find((it) => it?.id === variantId) : null;
+    const regularPrice = integer(variant?.priceMinor ?? product.get("priceMinor"));
     if (regularPrice <= 0) unavailable();
-    const offered = integer(product.get("offerPriceMinor"));
+    const offered = integer(variant?.offerPriceMinor ?? product.get("offerPriceMinor"));
     const effectivePrice = offered > 0 && offered < regularPrice ? offered : regularPrice;
     transaction.set(lineReference, {
       productId, shopId: context.shopId, name: text(product.get("name")),
-      categoryId: text(product.get("categoryId")), unit: text(product.get("unit"), "PIECE"),
+      categoryId: text(product.get("categoryId")), variantId: variant?.id ?? null,
+      variantLabel: text(variant?.label), unit: text(variant?.unit, text(product.get("unit"), "PIECE")),
       imageUrl: Array.isArray(product.get("imageUrls")) ? product.get("imageUrls")[0] ?? null : null,
       regularPriceMinor: regularPrice, unitPriceMinor: effectivePrice, quantity: nextQuantity,
       updatedAt: FieldValue.serverTimestamp(),

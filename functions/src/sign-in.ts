@@ -20,7 +20,21 @@ type UserProfile = {
   active?: boolean;
   role?: string;
   shopId?: string | null;
+  permissions?: unknown;
 };
+
+export function authClaimsForProfile(profile: UserProfile) {
+  return {
+    role: profile.role,
+    active: profile.active === true,
+    shopId: profile.shopId || "default",
+    ...(profile.role === "STAFF"
+      ? {permissions: Array.isArray(profile.permissions)
+          ? profile.permissions.filter((permission): permission is string => typeof permission === "string")
+          : []}
+      : {}),
+  };
+}
 
 export const authSignInWithMobilePassword = onCall(
   {
@@ -61,10 +75,7 @@ export const authSignInWithMobilePassword = onCall(
     if (authUser.disabled || profile?.active !== true) throw disabledAccount();
     if (!profileSnapshot.exists || !profile?.role) throw invalidCredentials();
 
-    const customToken = await getAuth().createCustomToken(mapping.uid, {
-      role: profile.role,
-      ...(profile.shopId ? {shopId: profile.shopId} : {}),
-    });
+    const customToken = await getAuth().createCustomToken(mapping.uid, authClaimsForProfile(profile));
     await Promise.all([
       clearSignInAttempts(lookupId),
       profileSnapshot.ref.update({lastLoginAt: FieldValue.serverTimestamp()}),

@@ -7,6 +7,7 @@ import com.google.firebase.functions.FirebaseFunctionsException
 import com.spacetecsolutions.meatapp.core.data.firebase.image.FirebaseImageUploader
 import com.spacetecsolutions.meatapp.core.data.firebase.image.ImageProcessingException
 import com.spacetecsolutions.meatapp.core.data.firebase.image.ImageUploadKind
+import com.spacetecsolutions.meatapp.core.data.firebase.image.toImageUploadError
 import com.spacetecsolutions.meatapp.core.common.result.AppError
 import com.spacetecsolutions.meatapp.core.common.result.AppResult
 import com.spacetecsolutions.meatapp.core.domain.repository.ProductRepository
@@ -66,7 +67,8 @@ internal class FirebaseProductRepository @Inject constructor(
     override suspend fun addProductToCart(
         productId: String,
         quantity: Int,
-    ): AppResult<CartMutation> = customerCart.addProduct(productId, quantity)
+        variantId: String?,
+    ): AppResult<CartMutation> = customerCart.addProduct(productId, quantity, variantId)
 
     override suspend fun getAdminProducts(query: ProductQuery): AppResult<ProductPage> = try {
         val payload = buildMap<String, Any> {
@@ -194,7 +196,21 @@ private fun Map<*, *>.toProduct() = Product(
     revision = (this["revision"] as? Number)?.toLong() ?: 0L,
     ratingAverage = (this["ratingAverage"] as? Number)?.toDouble()?.takeIf { it > 0.0 },
     ratingCount = (this["ratingCount"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0,
+    variants = (this["variants"] as? List<*>)?.mapNotNull { (it as? Map<*, *>)?.toVariant() }.orEmpty(),
 )
+
+private fun Map<*, *>.toVariant(): ProductVariant? {
+    val id = this["id"] as? String ?: return null
+    val label = this["label"] as? String ?: return null
+    return ProductVariant(
+        id = id, label = label,
+        unit = runCatching { ProductUnit.valueOf(this["unit"] as? String ?: "PIECE") }.getOrDefault(ProductUnit.PIECE),
+        quantity = (this["quantity"] as? Number)?.toLong() ?: 1L,
+        priceMinor = (this["priceMinor"] as? Number)?.toLong() ?: 0L,
+        offerPriceMinor = (this["offerPriceMinor"] as? Number)?.toLong(),
+        stockQuantity = (this["stockQuantity"] as? Number)?.toDouble() ?: 0.0,
+    )
+}
 
 private fun Map<*, *>.string(key: String) = this[key] as? String ?: error("Missing product field: $key")
 private fun Map<*, *>.long(key: String) = (this[key] as? Number)?.toLong()
@@ -206,6 +222,7 @@ private fun Map<*, *>.int(key: String) = (this[key] as? Number)?.toInt()
 
 private fun Throwable.toAppError(): AppError {
     if (this is ImageProcessingException) return AppError.Validation(message = userMessage)
+    toImageUploadError()?.let { return it }
     val exception = this as? FirebaseFunctionsException
     val reason = (exception?.details as? Map<*, *>)?.get("reason") as? String
     return when {

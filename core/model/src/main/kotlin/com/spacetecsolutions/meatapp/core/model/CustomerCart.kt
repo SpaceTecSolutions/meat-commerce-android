@@ -18,6 +18,9 @@ data class CartLine(
     val quantity: Int,
     val maxQuantity: Int,
     val available: Boolean,
+    val variantId: String? = null,
+    val variantLabel: String? = null,
+    val lineId: String = productId,
 ) {
     val lineTotalMinor: Long get() = unitPriceMinor * quantity
 }

@@ -4,6 +4,16 @@ enum class ProductUnit { KILOGRAM, GRAM, PIECE, PACK }
 enum class ProductFilter { ALL, ACTIVE, INACTIVE, LOW_STOCK }
 enum class CustomerProductFilter { ALL, IN_STOCK, OFFERS }
 
+data class ProductVariant(
+    val id: String,
+    val label: String,
+    val unit: ProductUnit,
+    val quantity: Long,
+    val priceMinor: Long,
+    val offerPriceMinor: Long? = null,
+    val stockQuantity: Double = 0.0,
+)
+
 data class Product(
     val id: String,
     val categoryId: String,
@@ -24,6 +34,7 @@ data class Product(
     val revision: Long = 0L,
     val ratingAverage: Double? = null,
     val ratingCount: Int = 0,
+    val variants: List<ProductVariant> = emptyList(),
 )
 
 data class ProductQuery(

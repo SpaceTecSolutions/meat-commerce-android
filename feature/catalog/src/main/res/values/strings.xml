@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="image_crop_preview_failed">This image could not be opened. Choose another photo.</string>
+    <string name="image_crop_save_failed">Could not prepare this crop. Please try another photo.</string>
+    <string name="image_crop_category_title">Crop category photo</string>
+    <string name="image_crop_product_title">Crop product photo</string>
+    <string name="image_selection_invalid_type">Select a valid image file.</string>
+    <string name="image_selection_too_large">Image must be %1$d MB or smaller.</string>
+    <string name="image_selection_unreadable">This image cannot be accessed. Select it again.</string>
     <string name="catalog_offline">You\'re offline. Check your connection and try again.</string>
     <string name="catalog_product_unavailable">This product is no longer available.</string>
     <string name="catalog_load_failed">Something went wrong. Please try again.</string>
@@ -110,4 +117,8 @@
     <string name="ui_save_subcategory_3de39d8">Save Subcategory</string>
     <string name="ui_update_category_dd17101">Update Category</string>
     <string name="ui_update_product_ab1b8e0">Update Product</string>
+    <string name="ui_choose_size_or_pack">Choose size or pack</string>
+    <string name="ui_quantity_variant_format">%1$d × %2$s</string>
+    <string name="ui_select_pack_size">Select Pack Size</string>
+    <string name="ui_inclusive_of_taxes">Inclusive of all taxes</string>
 </resources>

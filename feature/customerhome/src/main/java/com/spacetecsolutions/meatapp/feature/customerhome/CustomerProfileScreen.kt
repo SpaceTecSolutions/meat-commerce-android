@@ -38,11 +38,6 @@ fun CustomerProfileRoute(
     openDeleteAccount: () -> Unit,
     logout: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val version = remember(context) {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
-            .getOrNull()
-    }
     var confirmLogout by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(CustomerProfileColors.canvas)
         .statusBarsPadding().navigationBarsPadding()) {
@@ -101,10 +96,7 @@ fun CustomerProfileRoute(
                     tint = CustomerProfileColors.red, iconBackground = Color(0xFFFFEEEE))
             }*/
             CustomerProfileLogout(user.mobileNumber) { confirmLogout = true }
-            version?.let { Text(" App Version "+ stringResource(R.string.ui_v_it_d6970f4, it),
-                Modifier.fillMaxWidth().padding(top = 12.dp),
-                style = MaterialTheme.typography.labelSmall, color = CustomerProfileColors.muted,
-                textAlign = TextAlign.Center) }
+            AppVersionText()
             Spacer(Modifier.height(20.dp))
             }
         }

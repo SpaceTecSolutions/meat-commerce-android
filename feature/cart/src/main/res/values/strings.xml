@@ -17,6 +17,8 @@
     <string name="ui_swipe_to_checkout_63e4c74">Swipe to Checkout</string>
     <string name="ui_swipe_to_remove_7ab8442">Swipe to remove</string>
     <string name="ui_money_line_linetotalminor_line_unit_aa7adfc">%1$s / %2$s</string>
+    <string name="ui_money_line_total">%1$s</string>
+    <string name="ui_cart_base_unit_label">1 %1$s</string>
     <string name="ui_remove_line_name_from_your_ef8498a">Remove %1$s from your cart?</string>
     <string name="ui_total_items_state_cart_distinctitemcount_7e03dc6">Total Items: %1$s</string>
     <string name="ui_back_b52b36b">Back</string>

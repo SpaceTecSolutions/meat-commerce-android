@@ -29,8 +29,8 @@ export const customerPrepareCheckout = onCall(catalogOptions, async (request) =>
   await firestore.collection("users").doc(context.uid).collection("checkoutQuotes").doc(quoteToken).set({
     uid: context.uid, shopId: context.shopId, subtotalMinor: cart.subtotalMinor,
     deliveryFeeMinor: cart.deliveryFeeMinor, totalMinor: cart.totalMinor,
-    itemQuantities: Object.fromEntries(cart.lines.map((line) => [line.productId, line.quantity])),
-    unitPrices: Object.fromEntries(cart.lines.map((line) => [line.productId, line.unitPriceMinor])),
+    itemQuantities: Object.fromEntries(cart.lines.map((line) => [line.lineId ?? line.productId, line.quantity])),
+    unitPrices: Object.fromEntries(cart.lines.map((line) => [line.lineId ?? line.productId, line.unitPriceMinor])),
     createdAt: FieldValue.serverTimestamp(), expiresAt: Timestamp.fromMillis(expiresAtEpochMillis),
   });
   return {quoteToken, cart, addresses, normalDeliveryAvailable: false,
@@ -174,15 +174,20 @@ function orderItem(line: FirebaseFirestore.QueryDocumentSnapshot, product: Fireb
     invalid("Some items are no longer available in the requested quantity.", "STOCK_CHANGED");
   }
   if (quantities[line.id] !== quantity) invalid("Your cart changed. Please review it again.", "CART_CHANGED");
-  const regular = integer(product.get("priceMinor")); const offer = integer(product.get("offerPriceMinor"));
+  const variantId = text(line.get("variantId"));
+  const variant = Array.isArray(product.get("variants")) ?
+    (product.get("variants") as any[]).find((it) => it?.id === variantId) : null;
+  const regular = integer(variant?.priceMinor ?? product.get("priceMinor"));
+  const offer = integer(variant?.offerPriceMinor ?? product.get("offerPriceMinor"));
   const price = offer > 0 && offer < regular ? offer : regular;
   if (regular <= 0 || prices[line.id] == null || prices[line.id] !== price) {
     invalid("Some prices have changed. Please review your updated order.", "PRICE_CHANGED");
   }
-  return {productId: line.id, name: text(product.get("name"), "Product"),
+  return {productId: product.id, lineId: line.id, variantId: variant?.id ?? null, variantLabel: variant?.label ?? null,
+    name: text(product.get("name"), "Product"),
     imageUrl: Array.isArray(product.get("imageUrls")) ? product.get("imageUrls")[0] ?? null : null,
     categoryId: text(product.get("categoryId")) || null, categoryName: text(product.get("categoryName")) || null,
-    unit: text(product.get("unit"), "PIECE"), quantity, unitPriceMinor: price,
+    unit: text(variant?.unit, text(product.get("unit"), "PIECE")), quantity, unitPriceMinor: price,
     regularPriceMinor: regular, lineTotalMinor: price * quantity, attributes: stringRecord(product.get("attributes"))};
 }
 

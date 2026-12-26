@@ -230,7 +230,8 @@ internal fun Map<*, *>.toCodOrder(): CodOrder {
     revision = long("revision"),
 )}
 private fun Map<*, *>.toSnapshot() = OrderItemSnapshot(
-    productId = string("productId"), name = string("name"), imageUrl = this["imageUrl"] as? String,
+    productId = string("productId"), variantId = this["variantId"] as? String,
+    variantLabel = this["variantLabel"] as? String, name = string("name"), imageUrl = this["imageUrl"] as? String,
     categoryId = this["categoryId"] as? String, categoryName = this["categoryName"] as? String,
     unit = enum("unit", ProductUnit.PIECE), quantity = long("quantity").toInt(),
     unitPriceMinor = long("unitPriceMinor"), regularPriceMinor = long("regularPriceMinor"),

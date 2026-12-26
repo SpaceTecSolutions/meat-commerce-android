@@ -99,11 +99,19 @@ internal fun CartItemRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).clickable(onClick = onProduct))
             }
-            /*Text(line.unit.displayName(), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)*/
+            val itemUnitLabel = line.variantLabel?.takeIf(String::isNotBlank)
+                ?: androidx.compose.ui.res.stringResource(
+                    com.spacetecsolutions.meatapp.feature.cart.R.string.ui_cart_base_unit_label,
+                    line.unit.homeUnit(),
+                )
+            itemUnitLabel.let { label ->
+                Text(label, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(androidx.compose.ui.res.stringResource(com.spacetecsolutions.meatapp.feature.cart.R.string.ui_money_line_linetotalminor_line_unit_aa7adfc, money(line.lineTotalMinor), line.unit.homeUnit()), style = MaterialTheme.typography.bodyMedium,
+                    Text(androidx.compose.ui.res.stringResource(com.spacetecsolutions.meatapp.feature.cart.R.string.ui_money_line_total,
+                        money(line.lineTotalMinor)), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     if (line.regularPriceMinor > line.unitPriceMinor) Text(
                         money(line.regularPriceMinor * line.quantity),
