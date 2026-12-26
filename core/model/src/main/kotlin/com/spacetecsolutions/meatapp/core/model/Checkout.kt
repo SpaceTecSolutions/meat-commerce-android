@@ -55,6 +55,8 @@ data class OrderItemSnapshot(
     val lineTotalMinor: Long,
     val finalQuantity: Double? = null,
     val attributes: Map<String, String> = emptyMap(),
+    val variantId: String? = null,
+    val variantLabel: String? = null,
 ) {
     init {
         require(productId.isNotBlank() && name.isNotBlank())

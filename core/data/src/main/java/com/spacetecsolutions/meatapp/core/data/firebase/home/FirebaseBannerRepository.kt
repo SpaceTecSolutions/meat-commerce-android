@@ -7,6 +7,7 @@ import com.spacetecsolutions.meatapp.core.common.result.AppResult
 import com.spacetecsolutions.meatapp.core.data.firebase.image.FirebaseImageUploader
 import com.spacetecsolutions.meatapp.core.data.firebase.image.ImageProcessingException
 import com.spacetecsolutions.meatapp.core.data.firebase.image.ImageUploadKind
+import com.spacetecsolutions.meatapp.core.data.firebase.image.toImageUploadError
 import com.spacetecsolutions.meatapp.core.domain.repository.BannerRepository
 import com.spacetecsolutions.meatapp.core.model.*
 import kotlinx.coroutines.tasks.await
@@ -97,6 +98,7 @@ private fun Map<*, *>.bannerList() = (this["banners"] as? List<*>).orEmpty()
 
 private fun Throwable.bannerError(): AppError {
     if (this is ImageProcessingException) return AppError.Validation(message = userMessage)
+    toImageUploadError()?.let { return it }
     val exception = this as? FirebaseFunctionsException
     return when (exception?.code) {
         FirebaseFunctionsException.Code.UNAUTHENTICATED -> AppError.Unauthorized

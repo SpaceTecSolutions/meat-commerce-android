@@ -111,6 +111,7 @@ fun DeliveryProfileRoute(
                     destructive = true, showDivider = false,
                 )
             }
+            AppVersionText()
         }
     }
     if (confirmLogout) AlertDialog(

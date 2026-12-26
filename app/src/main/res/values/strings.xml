@@ -73,4 +73,7 @@
     <string name="ui_verification_failed_e10d7e5">Verification failed</string>
     <string name="ui_verify_your_number_e8f4e92">Verify your number</string>
     <string name="ui_verifying_security_code_f1830b0">Verifying security code</string>
+    <string name="update_required_title">Update required</string>
+    <string name="update_required_message">A new version is required to continue using Meat Station. Please update the app from Google Play.</string>
+    <string name="update_now">Update now</string>
 </resources>

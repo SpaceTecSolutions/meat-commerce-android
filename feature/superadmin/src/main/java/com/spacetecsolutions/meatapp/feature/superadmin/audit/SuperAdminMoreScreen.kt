@@ -40,6 +40,7 @@ fun SuperAdminMoreScreen(
                     destructive = true, showDivider = false,
                 )
             }
+            AppVersionText()
         }
     }
     if (confirmLogout) AlertDialog(

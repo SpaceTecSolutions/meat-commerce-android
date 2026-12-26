@@ -13,13 +13,16 @@ export const customerGetCart = onCall(catalogOptions, async (request) => {
 
 export const customerSetCartQuantity = onCall(catalogOptions, async (request) => {
   const context = await requireCustomer(request);
+  const lineId = text(request.data?.lineId) || text(request.data?.productId);
   const productId = text(request.data?.productId);
   const quantity = integer(request.data?.quantity, -1);
-  if (!productId || quantity < 1 || quantity > 99) invalid("Valid product and quantity required");
+  if ((!productId && !lineId) || quantity < 1 || quantity > 99) invalid("Valid product and quantity required");
   const firestore = getFirestore();
   await firestore.runTransaction(async (transaction) => {
-    const productRef = shop(context).collection("products").doc(productId);
-    const lineRef = cart(context.uid).doc(productId);
+    const lineRef = cart(context.uid).doc(lineId);
+    const existingLine = await transaction.get(lineRef);
+    const resolvedProductId = productId || text(existingLine.get("productId"));
+    const productRef = shop(context).collection("products").doc(resolvedProductId);
     const [product, line] = await Promise.all([
       transaction.get(productRef), transaction.get(lineRef),
     ]);
@@ -27,10 +30,12 @@ export const customerSetCartQuantity = onCall(catalogOptions, async (request) =>
     if (!isAvailable(product.data())) unavailable();
     const maximum = maximumQuantity(product.get("stockQuantity"));
     if (quantity > maximum) outOfStock(maximum);
-    const prices = productPrices(product.data()!);
+    const variantId = text(line.get("variantId"));
+    const prices = productPrices(product.data()!, variantId);
     transaction.set(lineRef, {
       quantity, name: text(product.get("name")), categoryId: text(product.get("categoryId")),
-      unit: text(product.get("unit"), "PIECE"), imageUrl: firstImage(product.get("imageUrls")),
+      variantId: variantId || null, variantLabel: variantLabel(product.data(), variantId),
+      imageUrl: firstImage(product.get("imageUrls")),
       ...prices, updatedAt: FieldValue.serverTimestamp(),
     }, {merge: true});
   });
@@ -39,9 +44,9 @@ export const customerSetCartQuantity = onCall(catalogOptions, async (request) =>
 
 export const customerRemoveCartItem = onCall(catalogOptions, async (request) => {
   const context = await requireCustomer(request);
-  const productId = text(request.data?.productId);
-  if (!productId) invalid("Product is required");
-  await cart(context.uid).doc(productId).delete();
+  const lineId = text(request.data?.lineId) || text(request.data?.productId);
+  if (!lineId) invalid("Product is required");
+  await cart(context.uid).doc(lineId).delete();
   return {cart: await cartResponse(context)};
 });
 
@@ -52,31 +57,34 @@ export async function cartResponse(context: Context) {
     shop(context).collection("config").doc("delivery").get(),
     firestore.collection("users").doc(context.uid).collection("addresses").limit(50).get(),
   ]);
-  const productRefs = cartSnapshot.docs.map((line) => shop(context).collection("products").doc(line.id));
+  const productRefs = cartSnapshot.docs.map((line) => shop(context).collection("products").doc(text(line.get("productId"), line.id)));
   const products = productRefs.length ? await firestore.getAll(...productRefs) : [];
   const productById = new Map(products.map((product) => [product.id, product]));
   const adjustments: Adjustment[] = [];
   const updates: Array<{ref: FirebaseFirestore.DocumentReference; data: FirebaseFirestore.DocumentData}> = [];
   const lines = cartSnapshot.docs.map((line) => {
     const snapshot = line.data();
-    const product = productById.get(line.id);
+    const productId = text(line.get("productId"), line.id);
+    const product = productById.get(productId);
     if (!product?.exists || !isAvailable(product.data())) {
-      adjustments.push({productId: line.id, type: "UNAVAILABLE", message: `${text(snapshot.name, "Item")} is unavailable`});
+      adjustments.push({productId, type: "UNAVAILABLE", message: `${text(snapshot.name, "Item")} is unavailable`});
       return lineResponse(line.id, snapshot, false, 0);
     }
     const maximum = maximumQuantity(product.get("stockQuantity"));
     const requested = Math.max(1, integer(snapshot.quantity, 1));
     const quantity = Math.min(requested, maximum);
-    const prices = productPrices(product.data()!);
+    const variantId = text(snapshot.variantId);
+    const prices = productPrices(product.data()!, variantId);
     if (quantity < requested) adjustments.push({
-      productId: line.id, type: "QUANTITY_REDUCED", message: `${text(product.get("name"), "Item")} quantity was reduced to ${quantity}`,
+      productId, type: "QUANTITY_REDUCED", message: `${text(product.get("name"), "Item")} quantity was reduced to ${quantity}`,
     });
     if (integer(snapshot.unitPriceMinor) !== prices.unitPriceMinor) adjustments.push({
-      productId: line.id, type: "PRICE_CHANGED", message: `Price for ${text(product.get("name"), "item")} has changed`,
+      productId, type: "PRICE_CHANGED", message: `Price for ${text(product.get("name"), "item")} has changed`,
     });
     const fresh = {
       ...snapshot, quantity, name: text(product.get("name")), categoryId: text(product.get("categoryId")),
-      unit: text(product.get("unit"), "PIECE"), imageUrl: firstImage(product.get("imageUrls")), ...prices,
+      variantId: variantId || null, variantLabel: variantLabel(product.data(), variantId),
+      imageUrl: firstImage(product.get("imageUrls")), ...prices,
     };
     if (quantity !== requested || integer(snapshot.unitPriceMinor) !== prices.unitPriceMinor) {
       updates.push({ref: line.ref, data: {...fresh, updatedAt: FieldValue.serverTimestamp()}});
@@ -105,7 +113,8 @@ export async function cartResponse(context: Context) {
 
 function lineResponse(id: string, value: FirebaseFirestore.DocumentData, available: boolean, maximum: number) {
   return {
-    productId: id, name: text(value.name, "Product"), imageUrl: value.imageUrl ?? null,
+    lineId: id, productId: text(value.productId, id), name: text(value.name, "Product"), imageUrl: value.imageUrl ?? null,
+    variantId: value.variantId ?? null, variantLabel: value.variantLabel ?? null,
     unit: text(value.unit, "PIECE"), unitPriceMinor: integer(value.unitPriceMinor),
     regularPriceMinor: integer(value.regularPriceMinor), quantity: Math.max(1, integer(value.quantity, 1)),
     maxQuantity: maximum, available,
@@ -117,11 +126,18 @@ function addressResponse(id: string, value: FirebaseFirestore.DocumentData) {
     state: text(value.state), postalCode: text(value.postalCode), isDefault: value.isDefault === true,
     revision: integer(value.revision)};
 }
-function productPrices(value: FirebaseFirestore.DocumentData) {
-  const regularPriceMinor = integer(value.priceMinor);
+function productPrices(value: FirebaseFirestore.DocumentData, variantId = "") {
+  const variant = Array.isArray(value.variants) ? value.variants.find((it: any) => it?.id === variantId) : null;
+  const regularPriceMinor = integer(variant?.priceMinor ?? value.priceMinor);
   if (regularPriceMinor <= 0) unavailable();
-  const offer = integer(value.offerPriceMinor);
-  return {regularPriceMinor, unitPriceMinor: offer > 0 && offer < regularPriceMinor ? offer : regularPriceMinor};
+  const offer = integer(variant?.offerPriceMinor ?? value.offerPriceMinor);
+  return {regularPriceMinor, unitPriceMinor: offer > 0 && offer < regularPriceMinor ? offer : regularPriceMinor,
+    unit: text(variant?.unit, text(value.unit, "PIECE"))};
+}
+function variantLabel(value: FirebaseFirestore.DocumentData | undefined, variantId: string) {
+  if (!variantId || !value || !Array.isArray(value.variants)) return null;
+  const variant = value.variants.find((it: any) => it?.id === variantId);
+  return typeof variant?.label === "string" ? variant.label : null;
 }
 function isAvailable(value: FirebaseFirestore.DocumentData | undefined) {
   return !!value && value.active === true && value.archived !== true && number(value.stockQuantity) >= 1;

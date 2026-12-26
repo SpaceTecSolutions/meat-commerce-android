@@ -6,6 +6,7 @@ import com.spacetecsolutions.meatapp.core.common.result.*
 import com.spacetecsolutions.meatapp.core.data.firebase.image.FirebaseImageUploader
 import com.spacetecsolutions.meatapp.core.data.firebase.image.ImageProcessingException
 import com.spacetecsolutions.meatapp.core.data.firebase.image.ImageUploadKind
+import com.spacetecsolutions.meatapp.core.data.firebase.image.toImageUploadError
 import com.spacetecsolutions.meatapp.core.domain.repository.CatalogContentRepository
 import com.spacetecsolutions.meatapp.core.model.*
 import javax.inject.Inject
@@ -77,6 +78,7 @@ private fun Map<*, *>.faq() = FaqEntry(
 )
 private fun Throwable.contentError(): AppError {
     if (this is ImageProcessingException) return AppError.Validation(message = userMessage)
+    toImageUploadError()?.let { return it }
     val e = this as? FirebaseFunctionsException; return when (e?.code) {
     FirebaseFunctionsException.Code.UNAUTHENTICATED -> AppError.Unauthorized
     FirebaseFunctionsException.Code.PERMISSION_DENIED -> AppError.Forbidden

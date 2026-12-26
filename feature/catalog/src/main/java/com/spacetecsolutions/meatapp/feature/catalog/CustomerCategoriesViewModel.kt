@@ -47,7 +47,11 @@ class CustomerCategoriesViewModel @Inject constructor(
             is AppResult.Success -> mutableState.update {
                 it.copy(
                     cartQuantity = result.value.distinctItemCount,
-                    cartQuantities = result.value.lines.associate { line -> line.productId to line.quantity },
+                    cartQuantities = result.value.lines.fold(mutableMapOf<String, Int>()) { map, line ->
+                        map[line.productId] = (map[line.productId] ?: 0) + line.quantity
+                        line.variantId?.let { map["${line.productId}__$it"] = line.quantity }
+                        map
+                    },
                 )
             }
             is AppResult.Failure -> Unit
@@ -137,13 +141,15 @@ class CustomerCategoriesViewModel @Inject constructor(
                 detailLoading = true,
                 selectedProduct = null,
                 quantity = 1,
+                selectedVariantId = null,
                 offline = false,
                 error = null,
             )
         }
         when (val result = productRepository.getCustomerProduct(productId)) {
             is AppResult.Success -> mutableState.update {
-                it.copy(detailLoading = false, selectedProduct = result.value)
+                it.copy(detailLoading = false, selectedProduct = result.value,
+                    selectedVariantId = result.value.variants.firstOrNull()?.id)
             }
             is AppResult.Failure -> mutableState.update {
                 it.copy(
@@ -163,6 +169,7 @@ class CustomerCategoriesViewModel @Inject constructor(
             detailProductId = null,
             detailLoading = false,
             quantity = 1,
+            selectedVariantId = null,
             offline = false,
             error = null,
         )
@@ -172,6 +179,8 @@ class CustomerCategoriesViewModel @Inject constructor(
         val max = state.selectedProduct?.let(CustomerProductPolicy::maxQuantity) ?: 1
         state.copy(quantity = (state.quantity + delta).coerceIn(1, max))
     }
+
+    fun selectVariant(variantId: String) = mutableState.update { it.copy(selectedVariantId = variantId, quantity = 1) }
 
     fun updateSearch(value: String) {
         mutableState.update { it.copy(search = value) }
@@ -183,16 +192,19 @@ class CustomerCategoriesViewModel @Inject constructor(
         if (!state.value.loadingMore && state.value.nextCursor != null) loadProducts(false)
     }
 
-    fun addToCart(product: Product) = viewModelScope.launch {
+    fun addToCart(product: Product, variantId: String? = state.value.selectedVariantId) = viewModelScope.launch {
         if (!CustomerProductPolicy.canAddToCart(product) || product.id in state.value.addingProductIds) return@launch
         mutableState.update { it.copy(addingProductIds = it.addingProductIds + product.id) }
         val quantity = if (state.value.selectedProduct?.id == product.id) state.value.quantity else 1
-        val previousQuantity = state.value.cartQuantities[product.id] ?: 0
-        when (val result = productRepository.addProductToCart(product.id, quantity)) {
+        val lineKey = variantId?.let { "${product.id}__$it" } ?: product.id
+        val previousQuantity = state.value.cartQuantities[lineKey] ?: 0
+        when (val result = productRepository.addProductToCart(product.id, quantity, variantId)) {
             is AppResult.Success -> mutableState.update {
                 it.copy(
                     cartQuantity = result.value.cartQuantity,
-                    cartQuantities = it.cartQuantities + (product.id to previousQuantity + quantity),
+                    cartQuantities = it.cartQuantities +
+                        (lineKey to previousQuantity + quantity) +
+                        (product.id to ((it.cartQuantities[product.id] ?: 0) + quantity)),
                     addingProductIds = it.addingProductIds - product.id,
                     message = CategoryMessage("Product added to cart", true),
                 )
@@ -219,7 +231,11 @@ class CustomerCategoriesViewModel @Inject constructor(
         else cartRepository.setQuantity(product.id, next)
         when (result) {
             is AppResult.Success -> mutableState.update {
-                val quantities = result.value.lines.associate { line -> line.productId to line.quantity }
+                val quantities = result.value.lines.fold(mutableMapOf<String, Int>()) { map, line ->
+                    map[line.productId] = (map[line.productId] ?: 0) + line.quantity
+                    line.variantId?.let { map["${line.productId}__$it"] = line.quantity }
+                    map
+                }
                 it.copy(
                     cartQuantity = result.value.distinctItemCount,
                     cartQuantities = quantities,

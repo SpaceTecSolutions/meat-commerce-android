@@ -7,6 +7,7 @@ import com.google.firebase.functions.FirebaseFunctionsException
 import com.spacetecsolutions.meatapp.core.data.firebase.image.FirebaseImageUploader
 import com.spacetecsolutions.meatapp.core.data.firebase.image.ImageProcessingException
 import com.spacetecsolutions.meatapp.core.data.firebase.image.ImageUploadKind
+import com.spacetecsolutions.meatapp.core.data.firebase.image.toImageUploadError
 import com.spacetecsolutions.meatapp.core.common.result.AppError
 import com.spacetecsolutions.meatapp.core.common.result.AppResult
 import com.spacetecsolutions.meatapp.core.domain.repository.CategoryRepository
@@ -119,6 +120,7 @@ private fun Map<*, *>.toCategory() = ProductCategory(
 
 private fun Throwable.toAppError(): AppError {
     if (this is ImageProcessingException) return AppError.Validation(message = userMessage)
+    toImageUploadError()?.let { return it }
     val exception = this as? FirebaseFunctionsException
     val reason = (exception?.details as? Map<*, *>)?.get("reason") as? String
     return when {

@@ -255,6 +255,13 @@ private fun navigateSafely(
         }
         return
     }
+    if (role == UserRole.CUSTOMER && route == CustomerRoutes.CART &&
+        controller.currentDestination?.route == CustomerRoutes.CHECKOUT) {
+        if (!controller.popBackStack(CustomerRoutes.CART, false)) {
+            controller.navigate(CustomerRoutes.CART) { launchSingleTop = true }
+        }
+        return
+    }
     when (val decision = RoleNavigationRegistry.validateRoute(role, route, staffPermissions)) {
         is NavigationDecision.Allowed -> controller.navigate(decision.destination.route) {
             val openingOrdersFromProfile = role == UserRole.CUSTOMER &&

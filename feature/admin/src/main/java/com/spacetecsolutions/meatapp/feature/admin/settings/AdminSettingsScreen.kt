@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.spacetecsolutions.meatapp.core.designsystem.icon.AppIcons
+import com.spacetecsolutions.meatapp.core.designsystem.component.AppVersionText
 import com.spacetecsolutions.meatapp.core.designsystem.theme.*
 import com.spacetecsolutions.meatapp.core.model.User
 import com.spacetecsolutions.meatapp.feature.admin.R
@@ -139,6 +140,7 @@ fun AdminSettingsScreen(
             AdminAccountGroup("Account Access") {
                 AdminAccountRow(AppIcons.Logout, "Log Out", "Signed in as ${user?.mobileNumber.orEmpty()}", onLogout, false)
             }
+            AppVersionText()
             Spacer(Modifier.height(8.dp))
         }
         }

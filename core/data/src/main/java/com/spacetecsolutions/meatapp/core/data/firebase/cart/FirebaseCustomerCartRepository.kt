@@ -50,7 +50,7 @@ internal class FirebaseCustomerCartRepository @Inject constructor(
         result
     } else call(
         "customerSetCartQuantity",
-        mapOf("productId" to productId, "quantity" to quantity.coerceIn(1, 99)),
+        mapOf("lineId" to productId, "quantity" to quantity.coerceIn(1, 99)),
     )
 
     override suspend fun remove(productId: String): AppResult<CustomerCart> = if (isGuest) {
@@ -59,13 +59,16 @@ internal class FirebaseCustomerCartRepository @Inject constructor(
         call("customerQuoteGuestCart", payload(lines))
     } else call(
         "customerRemoveCartItem",
-        mapOf("productId" to productId),
+        mapOf("lineId" to productId),
     )
 
-    override suspend fun addProduct(productId: String, quantity: Int): AppResult<CartMutation> {
+    override suspend fun addProduct(productId: String, quantity: Int, variantId: String?): AppResult<CartMutation> {
         if (!isGuest) return try {
             val response = functions.getHttpsCallable("customerAddToCart")
-                .call(mapOf("productId" to productId, "quantity" to quantity.coerceIn(1, 99)))
+                .call(buildMap {
+                    put("productId", productId); put("quantity", quantity.coerceIn(1, 99))
+                    variantId?.let { put("variantId", it) }
+                })
                 .await().data as? Map<*, *> ?: error("Invalid cart response")
             val count = (response["cartQuantity"] as? Number)?.toInt() ?: 0
             badgeStore.update(count)
@@ -125,7 +128,9 @@ private fun Map<*, *>.toCart() = CustomerCart(
 )
 
 private fun Map<*, *>.toLine() = CartLine(
-    productId = string("productId"), name = string("name"),
+    lineId = this["lineId"] as? String ?: string("productId"),
+    productId = string("productId"), variantId = this["variantId"] as? String,
+    variantLabel = this["variantLabel"] as? String, name = string("name"),
     imageUrl = this["imageUrl"] as? String,
     unit = runCatching { ProductUnit.valueOf(string("unit")) }.getOrDefault(ProductUnit.PIECE),
     unitPriceMinor = long("unitPriceMinor"), regularPriceMinor = long("regularPriceMinor"),

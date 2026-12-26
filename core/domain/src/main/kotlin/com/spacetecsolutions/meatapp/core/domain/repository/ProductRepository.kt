@@ -13,7 +13,7 @@ import com.spacetecsolutions.meatapp.core.model.CustomerProductQuery
 interface ProductRepository {
     suspend fun getCustomerProduct(productId: String): AppResult<Product>
     suspend fun getCustomerProducts(query: CustomerProductQuery): AppResult<CustomerProductPage>
-    suspend fun addProductToCart(productId: String, quantity: Int = 1): AppResult<CartMutation>
+    suspend fun addProductToCart(productId: String, quantity: Int = 1, variantId: String? = null): AppResult<CartMutation>
     suspend fun getAdminProducts(query: ProductQuery): AppResult<ProductPage>
     suspend fun uploadProductImage(localUri: String): AppResult<ProductImageUpload>
     suspend fun createProduct(input: ProductInput): AppResult<Product>

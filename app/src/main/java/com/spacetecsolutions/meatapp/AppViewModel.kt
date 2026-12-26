@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
 
 sealed interface SessionState {
     data object Loading : SessionState
@@ -36,6 +38,8 @@ data class AppUiState(
     val cartQuantity: Int = 0,
     val featureConfig: FeatureConfig? = null,
     val authenticatedUser: User? = null,
+    val forceUpdateRequired: Boolean = false,
+    val updateStoreUrl: String = "https://play.google.com/store/apps/details?id=com.spacetecsolutions.meatstation",
 )
 
 @HiltViewModel
@@ -47,11 +51,13 @@ class AppViewModel @Inject constructor(
     private val featureRepository: FeatureManagementRepository,
     private val messagingRepository: MessagingRepository,
     private val customerCart: CustomerCartRepository,
+    private val firestore: FirebaseFirestore,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(AppUiState())
     val uiState: StateFlow<AppUiState> = mutableState.asStateFlow()
 
     init {
+        checkForMandatoryUpdate()
         viewModelScope.launch {
             cartBadgeStore.quantity.collect { quantity ->
                 mutableState.update { it.copy(cartQuantity = quantity) }
@@ -71,6 +77,19 @@ class AppViewModel @Inject constructor(
                     featureConfig = (result as? AppResult.Success)?.value,
                 ) }
             }
+        }
+    }
+
+    private fun checkForMandatoryUpdate() {
+        viewModelScope.launch {
+            runCatching { firestore.collection("appConfig").document("release").get().await() }
+                .onSuccess { snapshot ->
+                    val minimum = snapshot.getLong("minimumVersionCode") ?: 0L
+                    val force = snapshot.getBoolean("forceUpdate") == true
+                    val url = snapshot.getString("storeUrl")
+                        ?: "https://play.google.com/store/apps/details?id=com.spacetecsolutions.meatstation"
+                    mutableState.update { it.copy(forceUpdateRequired = force && BuildConfig.VERSION_CODE < minimum, updateStoreUrl = url) }
+                }
         }
     }
 
